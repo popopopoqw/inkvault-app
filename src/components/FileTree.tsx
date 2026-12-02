@@ -1,6 +1,27 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+// 复制文本：优先 Clipboard API（需用户手势），失败退回 execCommand（兼容性兜底）
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
 import { childrenOf, isDescendant, useStore } from '../store/app';
-import { pickAndOpenFile, pickAndOpenFolder } from '../lib/desktop';
+import { desktopRoot, pickAndOpenFile, pickAndOpenFolder, relativePath } from '../lib/desktop';
 import type { DecryptedDoc } from '../lib/types';
 import { NewNodeDialog } from './NewNodeDialog';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -16,6 +37,9 @@ export function FileTree() {
   // 新建对话框：null 关闭；打开时预选目录（默认当前文档所在目录）
   const [creating, setCreating] = useState<{ isFolder: boolean; parent: string | null } | null>(null);
   const [openMenu, setOpenMenu] = useState(false);
+  // 右键菜单：复制路径
+  const [pathMenu, setPathMenu] = useState<{ doc: DecryptedDoc; x: number; y: number } | null>(null);
+  useEffect(() => { void desktopRoot(); }, []); // 预热根路径缓存（相对路径计算用）
   // 待确认删除：Tauri WebView 的 window.confirm 不弹窗，必须自绘
   const [pendingDelete, setPendingDelete] = useState<{ id: string; label: string; hasChildren: boolean } | null>(null);
   const roots = childrenOf(docs, null);
@@ -65,6 +89,33 @@ export function FileTree() {
               </>
             )}
           </div>
+          {pathMenu && (
+            <>
+              <div className="menu-mask" onClick={() => setPathMenu(null)} onContextMenu={(e) => e.preventDefault()} />
+              <div className="open-menu path-menu" style={{ top: Math.min(pathMenu.y, window.innerHeight - 120), left: Math.min(pathMenu.x, window.innerWidth - 180) }}>
+                <button
+                  onClick={() => {
+                    void copyText(relativePath(pathMenu.doc.id)).then((ok) => {
+                      useStore.getState().showToast(ok ? '已复制相对路径' : '复制失败');
+                      setPathMenu(null);
+                    });
+                  }}
+                >
+                  复制相对路径
+                </button>
+                <button
+                  onClick={() => {
+                    void copyText(pathMenu.doc.id).then((ok) => {
+                      useStore.getState().showToast(ok ? '已复制绝对路径' : '复制失败');
+                      setPathMenu(null);
+                    });
+                  }}
+                >
+                  复制绝对路径
+                </button>
+              </div>
+            </>
+          )}
           <button title="新建文档（可选目录）" onClick={() => openCreate(false)}>
             <IconPlus />
           </button>
@@ -101,6 +152,7 @@ export function FileTree() {
             onRequestDelete={(d) =>
               setPendingDelete({ id: d.id, label: d.title || (d.isFolder ? '文件夹' : '文档'), hasChildren: d.isFolder && childrenOf(docs, d.id).length > 0 })
             }
+            onContextMenuPath={(d, x, y) => setPathMenu({ doc: d, x, y })}
           />
         ))}
         {roots.length === 0 && (
@@ -145,6 +197,7 @@ function TreeNode({
   setDraggingId,
   onCreateIn,
   onRequestDelete,
+  onContextMenuPath,
 }: {
   doc: DecryptedDoc;
   depth: number;
@@ -152,6 +205,7 @@ function TreeNode({
   setDraggingId: (id: string | null) => void;
   onCreateIn: (isFolder: boolean, parent?: string | null) => void;
   onRequestDelete: (doc: DecryptedDoc) => void;
+  onContextMenuPath: (doc: DecryptedDoc, x: number, y: number) => void;
 }) {
   const docs = useStore((s) => s.docs);
   const activeId = useStore((s) => s.activeId);
@@ -210,6 +264,10 @@ function TreeNode({
         onDragLeave={() => setDropPos(null)}
         onDrop={handleDrop}
         onClick={() => (isFolder ? toggleFolder(doc.id) : selectDoc(doc.id))}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onContextMenuPath(doc, e.clientX, e.clientY);
+        }}
       >
         {isFolder ? <span className="tree-caret">{isOpen ? <IconChevronDown /> : <IconChevronRight />}</span> : <span className="tree-caret-leaf" />}
         <span className="tree-icon">{isFolder ? (isOpen ? <IconFolderOpen /> : <IconFolder />) : <IconDoc />}</span>
@@ -265,6 +323,7 @@ function TreeNode({
           setDraggingId={setDraggingId}
           onCreateIn={onCreateIn}
           onRequestDelete={onRequestDelete}
+          onContextMenuPath={onContextMenuPath}
         />
       ))}
     </>

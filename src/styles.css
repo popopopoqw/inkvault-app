@@ -143,6 +143,7 @@ input[type='checkbox'] { width: 13px; height: 13px; padding: 0; margin: 0 7px 0 
   padding: 8px 10px; font-size: 13px; color: var(--text); border-radius: 7px;
 }
 .open-menu button:hover { background: var(--accent-soft); color: var(--accent); }
+.path-menu { position: fixed; } /* 右键路径菜单：视口坐标固定定位，不受容器裁剪 */
 .open-menu svg { font-size: 15px; }
 .filetree-actions button { padding: 4px; color: var(--text-dim); font-size: 15px; }
 .filetree-actions button:hover { color: var(--accent); background: var(--accent-soft); }

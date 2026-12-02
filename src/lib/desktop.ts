@@ -32,6 +32,15 @@ export function invalidateRootCache() {
   rootCache = null;
 }
 
+/** 文档绝对路径 → 相对库根路径（如 产品/QDM/用例准备.md） */
+export function relativePath(docId: string): string {
+  if (rootCache && docId.startsWith(rootCache)) {
+    const sep = rootCache.includes('\\') ? '\\' : '/';
+    return docId.slice(rootCache.length + sep.length) || docId;
+  }
+  return docId;
+}
+
 function parentOf(path: string): string {
   const sep = path.includes('\\') ? '\\' : '/';
   const idx = path.lastIndexOf(sep);
