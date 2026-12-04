@@ -161,17 +161,6 @@ export function EditorPane({
     useStore.getState().clearFocusRequest();
   }, [focusDoc, docId]);
 
-  // 搜索跳转：定位光标到目标行并滚动
-  const reveal = useStoreReveal();
-  useEffect(() => {
-    if (!reveal || reveal.path !== docId || !viewRef.current) return;
-    const view = viewRef.current;
-    const lineNo = Math.min(reveal.lineNo, view.state.doc.lines);
-    const pos = view.state.doc.line(lineNo).from;
-    view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) });
-    useStore.getState().clearReveal();
-  }, [reveal, docId]);
-
   // 强制同步：store 主动更新内容（恢复版本/外部文件变化）时替换编辑器文档。
   // @uiw/react-codemirror 的受控 value 对外部更新不可靠，必须显式 dispatch。
   useEffect(() => {
@@ -182,6 +171,19 @@ export function EditorPane({
       view.dispatch({ changes: { from: 0, to: current.length, insert: content } });
     }
   }, [content]);
+
+  // 搜索跳转：定位光标到目标行并滚动。
+  // 必须声明在强制同步之后：跨文档跳转时先替换文档内容、再定位滚动，
+  // 否则滚动发生在旧文档上，文档替换后视口丢失目标（长文档看不到跳转效果）
+  const reveal = useStoreReveal();
+  useEffect(() => {
+    if (!reveal || reveal.path !== docId || !viewRef.current) return;
+    const view = viewRef.current;
+    const lineNo = Math.min(reveal.lineNo, view.state.doc.lines);
+    const pos = view.state.doc.line(lineNo).from;
+    view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) });
+    useStore.getState().clearReveal();
+  }, [reveal, docId, content]);
 
   const extensions = useMemo(
     () => [
