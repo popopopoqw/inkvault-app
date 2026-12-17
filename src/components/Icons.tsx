@@ -166,26 +166,23 @@ export const IconImage = (p: SVGProps<SVGSVGElement>) => (
   </Icon>
 );
 
-// 品牌 logo：渐变方底 + 白色墨滴描边 + 锁孔
+// 品牌 logo（与应用图标同源）：米白方底 + M 末笔化作墨滴
 export function Logo({ size = 36 }: { size?: number }) {
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
-      <defs>
-        <linearGradient id="inkvault-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6d6af7" />
-          <stop offset="1" stopColor="#4f46e5" />
-        </linearGradient>
-      </defs>
-      <rect width="48" height="48" rx="12" fill="url(#inkvault-g)" />
+      <rect width="48" height="48" rx="12" fill="#f6f3ec" />
       <path
-        d="M24 8.5c4.6 6.9 8.6 11 8.6 16.1a8.6 8.6 0 1 1-17.2 0C15.4 19.5 19.4 15.4 24 8.5Z"
+        d="M16 34.5 V15.5 L24 27 L31.5 15.5 V28.5"
         fill="none"
-        stroke="#fff"
-        strokeWidth="2.6"
+        stroke="#22242a"
+        strokeWidth="4"
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="24" cy="23.2" r="2.5" fill="#fff" />
-      <rect x="22.85" y="24.4" width="2.3" height="4.6" rx="1.15" fill="#fff" />
+      <path
+        d="M31.5 28 C33.8 31.2 35.5 33.5 35.5 36 C35.5 38.2 33.7 40 31.5 40 C29.3 40 27.5 38.2 27.5 36 C27.5 33.5 29.2 31.2 31.5 28 Z"
+        fill="#2f5496"
+      />
     </svg>
   );
 }
